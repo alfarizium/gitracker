@@ -1,0 +1,12 @@
+import { isStorageConfigured } from '../lib/store.js';
+import { isPushConfigured } from '../lib/push.js';
+import { json } from '../lib/http.js';
+
+export async function GET() {
+  return json({
+    vapidPublicKey: process.env.VAPID_PUBLIC_KEY || '',
+    pushReady: isPushConfigured(),
+    storageReady: isStorageConfigured(),
+    intervalMinutes: 15,
+  });
+}

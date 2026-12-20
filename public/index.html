@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gitracker</title>
+    <meta name="description" content="Zero-login GitHub release tracker with always-on background Web Push notifications.">
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+    <meta property="og:title" content="Gitracker">
+    <meta property="og:description" content="Track GitHub releases effortlessly. No login required.">
+    <meta property="og:type" content="website">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="/icon-192.png">
+    <link rel="icon" type="image/svg+xml"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23121212'/><rect x='22' y='28' width='48' height='48' fill='none' stroke='%23fff' stroke-width='6'/><rect x='64' y='18' width='18' height='18' fill='%23d32f2f'/></svg>">
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('gitracker:theme');
+                if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                    document.documentElement.classList.add('dark-mode');
+                }
+            } catch (e) {
+                if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    document.documentElement.classList.add('dark-mode');
+                }
+            }
+        })();
+    </script>
+    <style>
+        :root {
+            --bg-color: #fff;
+            --text-color: #333;
+            --accent-color: #000;
+            --secondary-text: #555;
+            --muted-text: #888;
+            --border-color: #eee;
+            --card-bg: #fff;
+            --alert-color: #d32f2f;
+        }
+
+        .dark-mode {
+            --bg-color: #121212;
+            --text-color: #e0e0e0;
+            --accent-color: #fff;
+            --secondary-text: #aaa;
+            --muted-text: #888;
+            --border-color: #333;
+            --card-bg: #1e1e1e;
+            --alert-color: #ff5252;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html {
+                scroll-behavior: auto;
+            }
+        }
+
+        body {
+            line-height: 1.6;
+            max-width: 650px;
+            margin: 40px 20px;
+            padding: 0 20px 100px;
+            color: var(--text-color);
+            background-color: var(--bg-color);
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        h1,
+        h2,
+        h3 {
+            line-height: 1.2;
+            margin-bottom: 1rem;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.4rem;
+        }
+
+        .site-title {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .site-title:hover {
+            color: var(--secondary-text);
+            text-decoration: none;
+        }
+
+        .tagline {
+            margin: 0 0 1rem;
+        }
+
+        a,
+        .link-btn {
+            color: var(--accent-color);
+            text-decoration: underline;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 3px;
+            background: none;
+            border: none;
+            padding: 0;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        a:hover,
+        .link-btn:hover {
+            color: var(--secondary-text);
+            text-decoration-thickness: 2px;
+        }
+
+        .link-btn:disabled {
+            opacity: 0.45;
+            cursor: default;
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--accent-color);
+            outline-offset: 3px;
+            border-radius: 2px;
+        }
+
+        header {
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .nav-link-alerts {
+            display: none;
+        }
+
+        #theme-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            padding: 2px;
+            z-index: 2000;
+            display: flex;
+            color: var(--text-color);
+        }
+
+        #theme-toggle svg {
+            width: 24px;
+            height: 24px;
+            fill: currentColor;
+        }
+
+        .icon-sun {
+            display: none;
+        }
+
+        .dark-mode .icon-moon {
+            display: none;
+        }
+
+        .dark-mode .icon-sun {
+            display: block;
+        }
+
+        section {
+            margin-bottom: 2.5rem;
+        }
+
+        .track-form {
+            display: flex;
+            gap: 10px;
+            align-items: stretch;
+        }
+
+        .track-input {
+            flex: 1;
+            min-width: 0;
+            padding: 0.55rem 0.7rem;
+            font-family: inherit;
+            font-size: 0.95em;
+            color: var(--text-color);
+            background-color: var(--bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 0;
+            box-sizing: border-box;
+        }
+
+        .track-input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+
+        .track-input::placeholder {
+            color: var(--muted-text);
+        }
+
+        .solid-btn {
+            padding: 0.55rem 1rem;
+            font-family: inherit;
+            font-size: 0.95em;
+            background: var(--text-color);
+            color: var(--bg-color);
+            border: 1px solid var(--text-color);
+            border-radius: 0;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: opacity 0.2s;
+        }
+
+        .solid-btn:hover {
+            opacity: 0.85;
+        }
+
+        .solid-btn:disabled {
+            opacity: 0.45;
+            cursor: default;
+        }
+
+        .form-status {
+            min-height: 1.4em;
+            margin: 0.5rem 0 0;
+            font-size: 0.9em;
+            color: var(--secondary-text);
+        }
+
+        .form-status.error {
+            color: var(--alert-color);
+        }
+
+        .section-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 1rem;
+        }
+
+        .section-head h2 {
+            margin-bottom: 0;
+        }
+
+        .mark-read-btn {
+            font-size: 0.85em;
+            color: var(--secondary-text);
+        }
+
+        .repo-list {
+            list-style-type: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .repo-item {
+            margin-bottom: 1.5rem;
+            padding-bottom: 1.25rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .repo-item:last-child {
+            border-bottom: none;
+        }
+
+        .repo-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .repo-title-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .repo-link {
+            font-weight: 600;
+            font-size: 1.1em;
+            word-break: break-word;
+        }
+
+        .gh-icon-link {
+            display: inline-flex;
+            align-items: center;
+            flex-shrink: 0;
+            text-decoration: none;
+            color: var(--text-color);
+            opacity: 0.3;
+            transition: opacity 0.2s;
+        }
+
+        .gh-icon-link:hover,
+        .gh-icon-link:focus-visible {
+            opacity: 1;
+            color: var(--text-color);
+        }
+
+        .gh-icon {
+            width: 17px;
+            height: 17px;
+            fill: currentColor;
+            display: block;
+        }
+
+        .remove-btn {
+            background: none;
+            border: none;
+            padding: 0;
+            font-family: inherit;
+            font-size: 0.85em;
+            color: var(--muted-text);
+            cursor: pointer;
+            text-decoration: none;
+            opacity: 0.65;
+            transition: opacity 0.2s, color 0.2s;
+            flex-shrink: 0;
+        }
+
+        .remove-btn:hover,
+        .remove-btn:focus-visible {
+            opacity: 1;
+            color: var(--alert-color);
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        .repo-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin-top: 4px;
+            color: var(--secondary-text);
+            font-size: 0.95em;
+        }
+
+        .unread-dot {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            background-color: var(--alert-color);
+            flex-shrink: 0;
+        }
+
+        .new-label {
+            color: var(--alert-color);
+            font-weight: 600;
+            font-size: 0.8em;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .release-tag {
+            color: var(--accent-color);
+            font-weight: 600;
+        }
+
+        .release-sep {
+            color: var(--muted-text);
+        }
+
+        .empty-state {
+            color: var(--secondary-text);
+            font-size: 0.95em;
+        }
+
+        .empty-state p {
+            margin: 0 0 0.75rem;
+        }
+
+        .sample-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+
+        #sidebar-wrapper {
+            position: fixed;
+            right: 2rem;
+            bottom: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 15px;
+            z-index: 1000;
+        }
+
+        #alerts {
+            text-align: right;
+            background-color: var(--bg-color);
+            padding: 1rem;
+            border: 1px solid var(--border-color);
+            width: 300px;
+            box-sizing: border-box;
+        }
+
+        #alerts h2 {
+            margin-bottom: 0.6rem;
+            font-size: 1.2em;
+        }
+
+        .alert-status {
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 7px;
+            font-size: 0.9em;
+            color: var(--secondary-text);
+            margin: 0 0 0.75rem;
+        }
+
+        .status-sq {
+            width: 8px;
+            height: 8px;
+            background-color: var(--muted-text);
+            flex-shrink: 0;
+        }
+
+        .status-sq.on {
+            background-color: var(--alert-color);
+        }
+
+        .alert-actions {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 0.85rem;
+            flex-wrap: wrap;
+        }
+
+        .alert-note {
+            margin: 0;
+            font-size: 0.85em;
+            color: var(--secondary-text);
+            line-height: 1.45;
+        }
+
+        .alert-hint {
+            margin: 0.6rem 0 0;
+            font-size: 0.82em;
+            color: var(--muted-text);
+            line-height: 1.4;
+        }
+
+        .alert-hint.error {
+            color: var(--alert-color);
+        }
+
+        @media (max-width: 1100px) {
+            .nav-link-alerts {
+                display: inline;
+            }
+
+            #sidebar-wrapper {
+                position: static;
+                align-items: flex-start;
+                margin-top: 3rem;
+                width: 100%;
+            }
+
+            #alerts {
+                text-align: left;
+                background-color: transparent;
+                padding: 1.5rem 0 0;
+                border: none;
+                border-top: 1px solid var(--border-color);
+                width: 100%;
+                max-width: 100%;
+            }
+
+            .alert-status,
+            .alert-actions {
+                justify-content: flex-start;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .track-form {
+                flex-direction: column;
+            }
+
+            .solid-btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <svg style="display: none;" aria-hidden="true">
+        <symbol id="icon-github" viewBox="0 0 24 24">
+            <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
+        </symbol>
+    </svg>
+
+    <button id="theme-toggle" type="button" aria-label="Toggle Dark Mode" aria-pressed="false">
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+        </svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-5a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0V3a1 1 0 0 1 1-1zm0 16a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0v-2a1 1 0 0 1 1-1zM4.22 4.22a1 1 0 0 1 1.42 0l1.41 1.41a1 1 0 1 1-1.41 1.42L4.22 5.64a1 1 0 0 1 0-1.42zm12.73 12.73a1 1 0 0 1 1.41 0l1.42 1.41a1 1 0 1 1-1.42 1.42l-1.41-1.42a1 1 0 0 1 0-1.41zM2 12a1 1 0 0 1 1-1h2a1 1 0 1 1 0 2H3a1 1 0 0 1-1-1zm16 0a1 1 0 0 1 1-1h2a1 1 0 1 1 0 2h-2a1 1 0 0 1-1-1zM5.64 16.95a1 1 0 0 1 1.41 1.41l-1.41 1.42a1 1 0 1 1-1.42-1.42l1.42-1.41zm12.72-12.73a1 1 0 0 1 1.42 1.42l-1.42 1.41a1 1 0 1 1-1.41-1.41l1.41-1.42z" />
+        </svg>
+    </button>
+
+    <header>
+        <h1><a href="/" class="site-title">Gitracker</a></h1>
+        <p class="tagline">GitHub release tracker, simplified.</p>
+        <nav aria-label="Primary">
+            <button type="button" id="check-btn" class="link-btn">Check now</button>
+            <button type="button" id="sync-btn" class="link-btn">Sync link</button>
+            <a href="#alerts" class="nav-link-alerts">Alerts</a>
+            <a href="https://alfarizium.vercel.app/" target="_blank" rel="noopener noreferrer">Portfolio</a>
+        </nav>
+    </header>
+
+    <main>
+        <section id="add-repo">
+            <h2>Track a repository</h2>
+            <form id="track-form" class="track-form" autocomplete="off">
+                <input
+                    id="repo-input"
+                    class="track-input"
+                    type="text"
+                    placeholder="https://github.com/owner/repo or owner/repo"
+                    aria-label="GitHub repository URL or owner/repo"
+                    required
+                >
+                <button id="track-submit" class="solid-btn" type="submit">Track</button>
+            </form>
+            <p id="form-status" class="form-status" role="status" aria-live="polite"></p>
+        </section>
+
+        <section id="repos">
+            <div class="section-head">
+                <h2>Tracked Repositories</h2>
+                <button type="button" id="mark-read-btn" class="link-btn mark-read-btn" hidden>Mark all read</button>
+            </div>
+            <ul id="repo-list" class="repo-list"></ul>
+            <div id="empty-state" class="empty-state" hidden>
+                <p>No repositories tracked yet. Paste a GitHub link above or try one:</p>
+                <div class="sample-links">
+                    <button type="button" class="link-btn sample-btn" data-repo="vercel/next.js">vercel/next.js</button>
+                    <button type="button" class="link-btn sample-btn" data-repo="oven-sh/bun">oven-sh/bun</button>
+                    <button type="button" class="link-btn sample-btn" data-repo="neovim/neovim">neovim/neovim</button>
+                </div>
+            </div>
+        </section>
+
+        <div id="sidebar-wrapper">
+            <aside id="alerts" aria-label="Background alerts">
+                <h2>Background alerts</h2>
+                <p class="alert-status">
+                    <span id="status-sq" class="status-sq" aria-hidden="true"></span>
+                    <span id="alert-status-text">Checking status…</span>
+                </p>
+                <div class="alert-actions">
+                    <button type="button" id="test-push-btn" class="link-btn" hidden>Send test</button>
+                    <button type="button" id="push-toggle-btn" class="solid-btn">Enable push alerts</button>
+                </div>
+                <p class="alert-note">
+                    No login needed. Your list saves automatically and can be opened anywhere with a
+                    <button type="button" id="sync-copy-inline" class="link-btn">sync link</button>.
+                </p>
+                <p id="alert-hint" class="alert-hint" role="status" aria-live="polite"></p>
+            </aside>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            const DEVICE_KEY = 'gitracker:deviceId';
+            const CACHE_KEY = 'gitracker:repos';
+            const THEME_KEY = 'gitracker:theme';
+            const VALID_ID_RE = /^[a-zA-Z0-9_-]{16,64}$/;
+
+            const root = document.documentElement;
+            const themeBtn = document.getElementById('theme-toggle');
+            const trackForm = document.getElementById('track-form');
+            const repoInput = document.getElementById('repo-input');
+            const trackSubmit = document.getElementById('track-submit');
+            const formStatus = document.getElementById('form-status');
+            const repoList = document.getElementById('repo-list');
+            const emptyState = document.getElementById('empty-state');
+            const markReadBtn = document.getElementById('mark-read-btn');
+            const checkBtn = document.getElementById('check-btn');
+            const syncBtn = document.getElementById('sync-btn');
+            const syncCopyInline = document.getElementById('sync-copy-inline');
+            const statusSq = document.getElementById('status-sq');
+            const alertStatusText = document.getElementById('alert-status-text');
+            const pushToggleBtn = document.getElementById('push-toggle-btn');
+            const testPushBtn = document.getElementById('test-push-btn');
+            const alertHint = document.getElementById('alert-hint');
+
+            let config = { vapidPublicKey: '', pushReady: false, storageReady: false, intervalMinutes: 15 };
+            let repos = [];
+            let pushCount = 0;
+            let swReg = null;
+            let currentSub = null;
+            let syncedFromUrl = false;
+
+            // Theme toggle
+            const syncThemeAria = () => {
+                themeBtn.setAttribute('aria-pressed', String(root.classList.contains('dark-mode')));
+            };
+            syncThemeAria();
+            themeBtn.addEventListener('click', () => {
+                const isDark = root.classList.toggle('dark-mode');
+                syncThemeAria();
+                try {
+                    localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+                } catch {}
+            });
+
+            // Device ID (with ?sync=<id> support)
+            function generateDeviceId() {
+                if (window.crypto && typeof crypto.randomUUID === 'function') {
+                    return crypto.randomUUID().replace(/-/g, '') + Math.random().toString(36).slice(2, 6);
+                }
+                return Array.from({ length: 28 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+            }
+
+            function getOrInitDeviceId() {
+                const params = new URLSearchParams(window.location.search);
+                const syncId = params.get('sync');
+                if (syncId && VALID_ID_RE.test(syncId)) {
+                    try { localStorage.setItem(DEVICE_KEY, syncId); } catch {}
+                    try { localStorage.removeItem(CACHE_KEY); } catch {}
+                    params.delete('sync');
+                    const qs = params.toString();
+                    const cleanUrl = window.location.pathname + (qs ? '?' + qs : '') + window.location.hash;
+                    window.history.replaceState({}, '', cleanUrl);
+                    syncedFromUrl = true;
+                    return syncId;
+                }
+                let stored = null;
+                try { stored = localStorage.getItem(DEVICE_KEY); } catch {}
+                if (stored && VALID_ID_RE.test(stored)) return stored;
+                const created = generateDeviceId();
+                try { localStorage.setItem(DEVICE_KEY, created); } catch {}
+                return created;
+            }
+
+            const deviceId = getOrInitDeviceId();
+
+            function loadCache() {
+                try {
+                    const raw = localStorage.getItem(CACHE_KEY);
+                    if (!raw) return [];
+                    const parsed = JSON.parse(raw);
+                    return Array.isArray(parsed) ? parsed : [];
+                } catch {
+                    return [];
+                }
+            }
+
+            function saveCache(list) {
+                try {
+                    localStorage.setItem(CACHE_KEY, JSON.stringify(list));
+                } catch {}
+            }
+
+            function setFormStatus(msg, isError) {
+                formStatus.textContent = msg || '';
+                formStatus.classList.toggle('error', Boolean(isError));
+            }
+
+            function setAlertHint(msg, isError) {
+                alertHint.textContent = msg || '';
+                alertHint.classList.toggle('error', Boolean(isError));
+            }
+
+            function relativeTime(iso) {
+                if (!iso) return '';
+                const date = new Date(iso);
+                const diffSec = Math.floor((Date.now() - date.getTime()) / 1000);
+                if (Number.isNaN(diffSec)) return '';
+                if (diffSec < 60) return 'just now';
+                const diffMin = Math.floor(diffSec / 60);
+                if (diffMin < 60) return diffMin + 'm ago';
+                const diffHr = Math.floor(diffMin / 60);
+                if (diffHr < 24) return diffHr + 'h ago';
+                const diffDay = Math.floor(diffHr / 24);
+                if (diffDay < 30) return diffDay + 'd ago';
+                return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: date.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined });
+            }
+
+            function updateTabTitle() {
+                const unread = repos.filter((r) => r.unread).length;
+                document.title = unread > 0 ? `(${unread}) Gitracker` : 'Gitracker';
+                markReadBtn.hidden = unread === 0;
+            }
+
+            function renderRepos() {
+                repoList.textContent = '';
+                updateTabTitle();
+
+                if (!repos.length) {
+                    emptyState.hidden = false;
+                    return;
+                }
+                emptyState.hidden = true;
+
+                const frag = document.createDocumentFragment();
+                for (const item of repos) {
+                    const li = document.createElement('li');
+                    li.className = 'repo-item';
+
+                    const header = document.createElement('div');
+                    header.className = 'repo-header';
+
+                    const titleGroup = document.createElement('div');
+                    titleGroup.className = 'repo-title-group';
+
+                    const repoLink = document.createElement('a');
+                    repoLink.className = 'repo-link';
+                    repoLink.href = `https://github.com/${item.repo}`;
+                    repoLink.target = '_blank';
+                    repoLink.rel = 'noopener noreferrer';
+                    repoLink.textContent = item.repo;
+
+                    const ghLink = document.createElement('a');
+                    ghLink.className = 'gh-icon-link';
+                    ghLink.href = item.latestUrl || `https://github.com/${item.repo}/releases`;
+                    ghLink.target = '_blank';
+                    ghLink.rel = 'noopener noreferrer';
+                    ghLink.setAttribute('aria-label', `Open ${item.repo} releases on GitHub`);
+                    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                    svg.setAttribute('class', 'gh-icon');
+                    svg.setAttribute('aria-hidden', 'true');
+                    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+                    use.setAttribute('href', '#icon-github');
+                    svg.appendChild(use);
+                    ghLink.appendChild(svg);
+
+                    titleGroup.appendChild(repoLink);
+                    titleGroup.appendChild(ghLink);
+
+                    const removeBtn = document.createElement('button');
+                    removeBtn.type = 'button';
+                    removeBtn.className = 'remove-btn';
+                    removeBtn.textContent = 'Remove';
+                    removeBtn.setAttribute('aria-label', `Stop tracking ${item.repo}`);
+                    removeBtn.addEventListener('click', () => removeRepo(item.repo, removeBtn));
+
+                    header.appendChild(titleGroup);
+                    header.appendChild(removeBtn);
+
+                    const meta = document.createElement('div');
+                    meta.className = 'repo-meta';
+
+                    if (item.unread) {
+                        const dot = document.createElement('span');
+                        dot.className = 'unread-dot';
+                        dot.setAttribute('aria-hidden', 'true');
+                        const badge = document.createElement('span');
+                        badge.className = 'new-label';
+                        badge.textContent = 'New';
+                        meta.appendChild(dot);
+                        meta.appendChild(badge);
+                    }
+
+                    if (item.latestTag) {
+                        const relLink = document.createElement('a');
+                        relLink.className = 'release-tag';
+                        relLink.href = item.latestUrl || `https://github.com/${item.repo}/releases`;
+                        relLink.target = '_blank';
+                        relLink.rel = 'noopener noreferrer';
+                        relLink.textContent = item.latestTag;
+                        if (item.unread) {
+                            relLink.addEventListener('click', () => markOneRead(item.repo));
+                        }
+                        meta.appendChild(relLink);
+
+                        if (item.latestTitle && item.latestTitle !== item.latestTag) {
+                            const sep1 = document.createElement('span');
+                            sep1.className = 'release-sep';
+                            sep1.textContent = '·';
+                            const titleSpan = document.createElement('span');
+                            titleSpan.textContent = item.latestTitle;
+                            meta.appendChild(sep1);
+                            meta.appendChild(titleSpan);
+                        }
+
+                        const relTime = relativeTime(item.publishedAt);
+                        if (relTime) {
+                            const sep2 = document.createElement('span');
+                            sep2.className = 'release-sep';
+                            sep2.textContent = '·';
+                            const timeSpan = document.createElement('span');
+                            timeSpan.textContent = relTime;
+                            meta.appendChild(sep2);
+                            meta.appendChild(timeSpan);
+                        }
+                    } else {
+                        const noneSpan = document.createElement('span');
+                        noneSpan.textContent = 'No releases yet — watching for the first one';
+                        meta.appendChild(noneSpan);
+                    }
+
+                    li.appendChild(header);
+                    li.appendChild(meta);
+                    frag.appendChild(li);
+                }
+
+                repoList.appendChild(frag);
+            }
+
+            async function apiFetch(url, options = {}) {
+                const res = await fetch(url, {
+                    ...options,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...(options.headers || {}),
+                    },
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    const err = new Error(data.error || `Request failed (${res.status})`);
+                    err.status = res.status;
+                    throw err;
+                }
+                return data;
+            }
+
+            async function addRepo(input) {
+                const trimmed = (input || '').trim();
+                if (!trimmed) return;
+                trackSubmit.disabled = true;
+                setFormStatus('Checking repository…', false);
+
+                try {
+                    const data = await apiFetch('/api/repos', {
+                        method: 'POST',
+                        body: JSON.stringify({ deviceId, input: trimmed }),
+                    });
+                    repos = data.repos || [];
+                    saveCache(repos);
+                    renderRepos();
+                    repoInput.value = '';
+                    const tagNote = data.repo?.latestTag ? ` (latest: ${data.repo.latestTag})` : ' (no releases yet)';
+                    setFormStatus(`Now tracking ${data.repo?.repo}${tagNote}.`, false);
+                } catch (err) {
+                    setFormStatus(err.message, true);
+                } finally {
+                    trackSubmit.disabled = false;
+                }
+            }
+
+            async function removeRepo(repo, btn) {
+                if (btn) btn.disabled = true;
+                try {
+                    const data = await apiFetch(
+                        `/api/repos?deviceId=${encodeURIComponent(deviceId)}&repo=${encodeURIComponent(repo)}`,
+                        { method: 'DELETE' }
+                    );
+                    repos = data.repos || [];
+                    saveCache(repos);
+                    renderRepos();
+                    setFormStatus(`Removed ${repo}.`, false);
+                } catch (err) {
+                    setFormStatus(err.message, true);
+                    if (btn) btn.disabled = false;
+                }
+            }
+
+            async function markOneRead(repo) {
+                const target = repos.find((r) => r.repo.toLowerCase() === repo.toLowerCase());
+                if (target) {
+                    target.unread = false;
+                    saveCache(repos);
+                    renderRepos();
+                }
+                try {
+                    await apiFetch('/api/repos', {
+                        method: 'PATCH',
+                        body: JSON.stringify({ deviceId, repo, unread: false }),
+                    });
+                } catch {}
+            }
+
+            async function markAllRead() {
+                repos.forEach((r) => { r.unread = false; });
+                saveCache(repos);
+                renderRepos();
+                try {
+                    await apiFetch('/api/repos', {
+                        method: 'PATCH',
+                        body: JSON.stringify({ deviceId, markAllRead: true }),
+                    });
+                } catch {}
+            }
+
+            async function checkNow() {
+                if (!repos.length) {
+                    setFormStatus('Add a repository first to check for updates.', false);
+                    return;
+                }
+                checkBtn.disabled = true;
+                setFormStatus('Checking for new releases…', false);
+                try {
+                    const data = await apiFetch('/api/check', {
+                        method: 'POST',
+                        body: JSON.stringify({ deviceId }),
+                    });
+                    repos = data.repos || [];
+                    saveCache(repos);
+                    renderRepos();
+                    const count = (data.updated || []).length;
+                    setFormStatus(
+                        count > 0
+                            ? `${count} new ${count === 1 ? 'release' : 'releases'} found.`
+                            : 'All repositories are up to date.',
+                        false
+                    );
+                } catch (err) {
+                    setFormStatus(err.message, true);
+                } finally {
+                    checkBtn.disabled = false;
+                }
+            }
+
+            async function copySyncLink(triggerEl) {
+                const url = `${window.location.origin}/?sync=${encodeURIComponent(deviceId)}`;
+                const originalText = triggerEl ? triggerEl.textContent : '';
+                try {
+                    await navigator.clipboard.writeText(url);
+                    setAlertHint('Sync link copied. Open it on any device to share this list.', false);
+                    if (triggerEl) {
+                        triggerEl.textContent = 'Copied';
+                        setTimeout(() => { triggerEl.textContent = originalText; }, 1800);
+                    }
+                } catch {
+                    window.prompt('Copy your sync link:', url);
+                }
+            }
+
+            // Web Push helpers
+            function urlBase64ToUint8Array(base64String) {
+                const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+                const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+                const rawData = window.atob(base64);
+                const outputArray = new Uint8Array(rawData.length);
+                for (let i = 0; i < rawData.length; ++i) {
+                    outputArray[i] = rawData.charCodeAt(i);
+                }
+                return outputArray;
+            }
+
+            function isIosWithoutPwa() {
+                const ua = navigator.userAgent || '';
+                const isIos = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+                const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+                return isIos && !isStandalone;
+            }
+
+            function pushSupported() {
+                return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+            }
+
+            function renderPushState() {
+                if (!pushSupported()) {
+                    statusSq.classList.remove('on');
+                    alertStatusText.textContent = 'Not supported in this browser';
+                    pushToggleBtn.disabled = true;
+                    pushToggleBtn.textContent = 'Unavailable';
+                    testPushBtn.hidden = true;
+                    if (isIosWithoutPwa()) {
+                        setAlertHint('On iPhone/iPad: tap Share → Add to Home Screen, then reopen to enable Web Push.', false);
+                    }
+                    return;
+                }
+
+                if (!config.pushReady) {
+                    statusSq.classList.remove('on');
+                    alertStatusText.textContent = 'Server push keys missing';
+                    pushToggleBtn.disabled = true;
+                    testPushBtn.hidden = true;
+                    return;
+                }
+
+                if (Notification.permission === 'denied') {
+                    statusSq.classList.remove('on');
+                    alertStatusText.textContent = 'Blocked in browser settings';
+                    pushToggleBtn.disabled = true;
+                    pushToggleBtn.textContent = 'Alerts blocked';
+                    testPushBtn.hidden = true;
+                    setAlertHint('Allow notifications for this site in your browser settings, then reload.', true);
+                    return;
+                }
+
+                pushToggleBtn.disabled = false;
+                if (currentSub) {
+                    statusSq.classList.add('on');
+                    const extra = pushCount > 1 ? ` · ${pushCount} devices` : '';
+                    alertStatusText.textContent = `Active · checks every ${config.intervalMinutes}m${extra}`;
+                    pushToggleBtn.textContent = 'Disable alerts';
+                    testPushBtn.hidden = false;
+                } else {
+                    statusSq.classList.remove('on');
+                    alertStatusText.textContent = pushCount > 0 ? `Off here (${pushCount} other active)` : 'Off';
+                    pushToggleBtn.textContent = 'Enable push alerts';
+                    testPushBtn.hidden = true;
+                }
+            }
+
+            async function togglePush() {
+                if (!pushSupported() || !config.pushReady) return;
+                pushToggleBtn.disabled = true;
+                setAlertHint('', false);
+
+                try {
+                    if (!swReg) {
+                        swReg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+                        await navigator.serviceWorker.ready;
+                    }
+
+                    if (currentSub) {
+                        const endpoint = currentSub.endpoint;
+                        await apiFetch('/api/push/subscribe', {
+                            method: 'DELETE',
+                            body: JSON.stringify({ deviceId, endpoint }),
+                        }).then((d) => { pushCount = d.pushCount || 0; });
+                        await currentSub.unsubscribe();
+                        currentSub = null;
+                        setAlertHint('Background alerts turned off for this browser.', false);
+                    } else {
+                        const permission = await Notification.requestPermission();
+                        if (permission !== 'granted') {
+                            setAlertHint(
+                                permission === 'denied'
+                                    ? 'Notifications blocked. Allow them in browser settings to receive background alerts.'
+                                    : 'Notification permission dismissed.',
+                                permission === 'denied'
+                            );
+                            renderPushState();
+                            return;
+                        }
+                        const sub = await swReg.pushManager.subscribe({
+                            userVisibleOnly: true,
+                            applicationServerKey: urlBase64ToUint8Array(config.vapidPublicKey),
+                        });
+                        const data = await apiFetch('/api/push/subscribe', {
+                            method: 'POST',
+                            body: JSON.stringify({ deviceId, subscription: sub.toJSON() }),
+                        });
+                        currentSub = sub;
+                        pushCount = data.pushCount || 1;
+                        setAlertHint('Background alerts enabled. Click "Send test" to verify.', false);
+                    }
+                } catch (err) {
+                    console.error('togglePush failed:', err);
+                    setAlertHint(err.message || 'Could not update alert subscription.', true);
+                } finally {
+                    renderPushState();
+                }
+            }
+
+            async function sendTestPush() {
+                if (!currentSub) return;
+                testPushBtn.disabled = true;
+                setAlertHint('Sending test notification…', false);
+                try {
+                    await apiFetch('/api/push/test', {
+                        method: 'POST',
+                        body: JSON.stringify({ deviceId, endpoint: currentSub.endpoint }),
+                    });
+                    setAlertHint('Test sent. It should appear in your system notifications.', false);
+                } catch (err) {
+                    if (err.status === 410) {
+                        currentSub = null;
+                        renderPushState();
+                    }
+                    setAlertHint(err.message, true);
+                } finally {
+                    testPushBtn.disabled = false;
+                }
+            }
+
+            // Events
+            trackForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                addRepo(repoInput.value);
+            });
+            checkBtn.addEventListener('click', checkNow);
+            syncBtn.addEventListener('click', () => copySyncLink(syncBtn));
+            syncCopyInline.addEventListener('click', () => copySyncLink(syncCopyInline));
+            markReadBtn.addEventListener('click', markAllRead);
+            pushToggleBtn.addEventListener('click', togglePush);
+            testPushBtn.addEventListener('click', sendTestPush);
+
+            document.querySelectorAll('.sample-btn').forEach((btn) => {
+                btn.addEventListener('click', () => addRepo(btn.getAttribute('data-repo')));
+            });
+
+            // Boot immediately from local cache, then hydrate from server
+            repos = loadCache();
+            renderRepos();
+            if (syncedFromUrl) {
+                setFormStatus('Synced repository list loaded.', false);
+            }
+
+            async function init() {
+                try {
+                    config = await apiFetch('/api/config');
+                } catch (err) {
+                    console.error('Config load failed:', err);
+                }
+
+                if ('serviceWorker' in navigator) {
+                    try {
+                        swReg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+                        if (swReg && swReg.pushManager) {
+                            currentSub = await swReg.pushManager.getSubscription();
+                        }
+                    } catch (err) {
+                        console.error('SW registration failed:', err);
+                    }
+                }
+
+                try {
+                    const qs = new URLSearchParams({ deviceId });
+                    if (currentSub) qs.set('endpoint', currentSub.endpoint);
+                    const state = await apiFetch(`/api/state?${qs.toString()}`);
+                    repos = state.repos || [];
+                    pushCount = state.pushCount || 0;
+                    saveCache(repos);
+                    renderRepos();
+
+                    // Re-sync local browser push subscription if server lost it
+                    if (currentSub && !state.subscribed && config.pushReady) {
+                        try {
+                            const res = await apiFetch('/api/push/subscribe', {
+                                method: 'POST',
+                                body: JSON.stringify({ deviceId, subscription: currentSub.toJSON() }),
+                            });
+                            pushCount = res.pushCount || pushCount;
+                        } catch {}
+                    }
+                } catch (err) {
+                    console.error('State load failed:', err);
+                    if (!repos.length) {
+                        setFormStatus(err.message || 'Could not reach server.', true);
+                    }
+                }
+
+                renderPushState();
+            }
+
+            init();
+        })();
+    </script>
+</body>
+
+</html>
