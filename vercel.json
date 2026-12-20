@@ -13,9 +13,15 @@
   },
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/",
       "has": [{ "type": "host", "value": "gitracker-gamma.vercel.app" }],
-      "destination": "https://gtrk.vercel.app/:path*",
+      "destination": "https://gtrk.vercel.app/",
+      "permanent": true
+    },
+    {
+      "source": "/:path+",
+      "has": [{ "type": "host", "value": "gitracker-gamma.vercel.app" }],
+      "destination": "https://gtrk.vercel.app/:path+",
       "permanent": true
     }
   ],
