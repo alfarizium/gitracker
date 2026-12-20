@@ -9,6 +9,11 @@ import {
   writeDevice,
 } from '../lib/store.js';
 import { isPushConfigured, sendPushNotification } from '../lib/push.js';
+import {
+  resolveTelegramToken,
+  formatReleaseTelegramMessage,
+  sendTelegramMessage,
+} from '../lib/telegram.js';
 
 export const POST = handleSchedule(async (metadata) => {
   const startedAt = performance.now();
@@ -64,6 +69,8 @@ export const POST = handleSchedule(async (metadata) => {
   const now = new Date().toISOString();
   let notificationsSent = 0;
   let notificationsFailed = 0;
+  let telegramSent = 0;
+  let telegramFailed = 0;
   let devicesUpdated = 0;
 
   for (const doc of devices) {
@@ -115,6 +122,25 @@ export const POST = handleSchedule(async (metadata) => {
             }
           }
         }
+
+        if (doc.telegram && doc.telegram.chatId) {
+          const tgToken = resolveTelegramToken(doc.telegram);
+          if (tgToken) {
+            const tgText = formatReleaseTelegramMessage({
+              repo: item.repo,
+              tag: fresh.latestTag,
+              title: fresh.latestTitle,
+              url: fresh.latestUrl,
+            });
+            const tgRes = await sendTelegramMessage(tgToken, doc.telegram.chatId, tgText);
+            if (tgRes.ok) {
+              telegramSent++;
+            } else {
+              telegramFailed++;
+              console.error(`Telegram failed for ${doc.deviceId} (${item.repo}):`, tgRes.error);
+            }
+          }
+        }
       } else if (!item.latestTag && fresh.latestTag) {
         // Initialize baseline without alerting on historic tag if repo previously had none
         item.latestTag = fresh.latestTag;
@@ -149,9 +175,15 @@ export const POST = handleSchedule(async (metadata) => {
   if (notificationsFailed > 0) {
     metric('gitracker.push.sent', notificationsFailed, { outcome: 'error' });
   }
+  if (telegramSent > 0) {
+    metric('gitracker.telegram.sent', telegramSent, { outcome: 'success' });
+  }
+  if (telegramFailed > 0) {
+    metric('gitracker.telegram.sent', telegramFailed, { outcome: 'error' });
+  }
   metric('gitracker.schedule.duration_ms', performance.now() - startedAt);
 
   console.log(
-    `[${metadata.name}] ${metadata.executionId}: devices=${devices.length}, uniqueRepos=${uniqueRepos.size}, updated=${devicesUpdated}, pushSent=${notificationsSent}, pushFailed=${notificationsFailed}`
+    `[${metadata.name}] ${metadata.executionId}: devices=${devices.length}, uniqueRepos=${uniqueRepos.size}, updated=${devicesUpdated}, pushSent=${notificationsSent}, pushFailed=${notificationsFailed}, tgSent=${telegramSent}, tgFailed=${telegramFailed}`
   );
 });

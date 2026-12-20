@@ -463,6 +463,66 @@
             color: var(--alert-color);
         }
 
+        .tg-section {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .tg-section h3 {
+            font-size: 1em;
+            margin: 0 0 0.45rem;
+        }
+
+        .tg-form {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 0.65rem;
+            text-align: left;
+        }
+
+        .tg-input {
+            width: 100%;
+            padding: 0.4rem 0.55rem;
+            font-family: inherit;
+            font-size: 0.85em;
+            color: var(--text-color);
+            background-color: var(--bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 0;
+            box-sizing: border-box;
+        }
+
+        .tg-input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+
+        .tg-input::placeholder {
+            color: var(--muted-text);
+        }
+
+        .tg-form-actions {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .tg-help {
+            margin: 0;
+            font-size: 0.78em;
+            color: var(--muted-text);
+            line-height: 1.4;
+        }
+
+        .tg-deeplink {
+            display: inline-block;
+            margin-bottom: 0.35rem;
+            font-size: 0.88em;
+        }
+
         @media (max-width: 1100px) {
             .nav-link-alerts {
                 display: inline;
@@ -486,8 +546,13 @@
             }
 
             .alert-status,
-            .alert-actions {
+            .alert-actions,
+            .tg-form-actions {
                 justify-content: flex-start;
+            }
+
+            .tg-form {
+                max-width: 320px;
             }
         }
 
@@ -538,7 +603,7 @@
                     id="repo-input"
                     class="track-input"
                     type="text"
-                    placeholder="https://github.com/owner/repo or owner/repo"
+                    placeholder="github.com/owner/repo or owner/repo"
                     aria-label="GitHub repository URL or owner/repo"
                     required
                 >
@@ -579,6 +644,32 @@
                     <button type="button" id="sync-copy-inline" class="link-btn">sync link</button>.
                 </p>
                 <p id="alert-hint" class="alert-hint" role="status" aria-live="polite"></p>
+
+                <div class="tg-section">
+                    <h3>Telegram</h3>
+                    <p class="alert-status">
+                        <span id="tg-status-sq" class="status-sq" aria-hidden="true"></span>
+                        <span id="tg-status-text">Off</span>
+                    </p>
+                    <div id="tg-disconnected-actions" class="alert-actions">
+                        <button type="button" id="tg-open-btn" class="link-btn">Connect Telegram</button>
+                    </div>
+                    <div id="tg-connected-actions" class="alert-actions" hidden>
+                        <button type="button" id="tg-test-btn" class="link-btn">Send test</button>
+                        <button type="button" id="tg-disconnect-btn" class="link-btn">Disconnect</button>
+                    </div>
+                    <form id="tg-form" class="tg-form" autocomplete="off" hidden>
+                        <a id="tg-deeplink" class="tg-deeplink" target="_blank" rel="noopener noreferrer" hidden>Open bot in Telegram</a>
+                        <input id="tg-token-input" class="tg-input" type="password" placeholder="Bot token from @BotFather" aria-label="Telegram bot token">
+                        <input id="tg-chat-input" class="tg-input" type="text" placeholder="Chat ID (e.g. from @userinfobot)" aria-label="Telegram chat ID" required>
+                        <p id="tg-help" class="tg-help">Create a bot in @BotFather, send it /start, then paste your token and Chat ID.</p>
+                        <div class="tg-form-actions">
+                            <button type="button" id="tg-cancel-btn" class="link-btn">Cancel</button>
+                            <button type="submit" id="tg-save-btn" class="solid-btn">Save</button>
+                        </div>
+                    </form>
+                    <p id="tg-hint" class="alert-hint" role="status" aria-live="polite"></p>
+                </div>
             </aside>
         </div>
     </main>
@@ -607,10 +698,33 @@
             const pushToggleBtn = document.getElementById('push-toggle-btn');
             const testPushBtn = document.getElementById('test-push-btn');
             const alertHint = document.getElementById('alert-hint');
+            const tgStatusSq = document.getElementById('tg-status-sq');
+            const tgStatusText = document.getElementById('tg-status-text');
+            const tgDisconnectedActions = document.getElementById('tg-disconnected-actions');
+            const tgConnectedActions = document.getElementById('tg-connected-actions');
+            const tgOpenBtn = document.getElementById('tg-open-btn');
+            const tgTestBtn = document.getElementById('tg-test-btn');
+            const tgDisconnectBtn = document.getElementById('tg-disconnect-btn');
+            const tgForm = document.getElementById('tg-form');
+            const tgDeeplink = document.getElementById('tg-deeplink');
+            const tgTokenInput = document.getElementById('tg-token-input');
+            const tgChatInput = document.getElementById('tg-chat-input');
+            const tgHelp = document.getElementById('tg-help');
+            const tgCancelBtn = document.getElementById('tg-cancel-btn');
+            const tgSaveBtn = document.getElementById('tg-save-btn');
+            const tgHint = document.getElementById('tg-hint');
 
-            let config = { vapidPublicKey: '', pushReady: false, storageReady: false, intervalMinutes: 15 };
+            let config = {
+                vapidPublicKey: '',
+                pushReady: false,
+                storageReady: false,
+                telegramSharedReady: false,
+                telegramBotUsername: '',
+                intervalMinutes: 15,
+            };
             let repos = [];
             let pushCount = 0;
+            let telegramState = { connected: false, mode: null, chatLabel: '' };
             let swReg = null;
             let currentSub = null;
             let syncedFromUrl = false;
@@ -684,6 +798,11 @@
             function setAlertHint(msg, isError) {
                 alertHint.textContent = msg || '';
                 alertHint.classList.toggle('error', Boolean(isError));
+            }
+
+            function setTgHint(msg, isError) {
+                tgHint.textContent = msg || '';
+                tgHint.classList.toggle('error', Boolean(isError));
             }
 
             function relativeTime(iso) {
@@ -1093,6 +1212,101 @@
                 }
             }
 
+            function renderTelegramState() {
+                const sharedReady = Boolean(config.telegramSharedReady);
+                const botUser = (config.telegramBotUsername || '').replace(/^@/, '');
+
+                if (sharedReady && botUser) {
+                    tgDeeplink.href = `https://t.me/${encodeURIComponent(botUser)}?start=${encodeURIComponent(deviceId)}`;
+                    tgDeeplink.textContent = `Open @${botUser} in Telegram`;
+                    tgDeeplink.hidden = false;
+                    tgTokenInput.placeholder = 'Optional custom bot token';
+                    tgHelp.textContent = 'Tap the link above and press Start, or enter your Chat ID below.';
+                } else {
+                    tgDeeplink.hidden = true;
+                    tgTokenInput.placeholder = 'Bot token from @BotFather';
+                    tgHelp.textContent = 'Create a bot in @BotFather, send it /start, then paste your token and Chat ID.';
+                }
+
+                if (telegramState && telegramState.connected) {
+                    tgStatusSq.classList.add('on');
+                    tgStatusText.textContent = telegramState.chatLabel
+                        ? `Active · ${telegramState.chatLabel}`
+                        : 'Active';
+                    tgDisconnectedActions.hidden = true;
+                    tgConnectedActions.hidden = false;
+                    tgForm.hidden = true;
+                } else {
+                    tgStatusSq.classList.remove('on');
+                    tgStatusText.textContent = 'Off';
+                    tgDisconnectedActions.hidden = false;
+                    tgConnectedActions.hidden = true;
+                }
+            }
+
+            async function connectTelegram(e) {
+                e.preventDefault();
+                const chatId = tgChatInput.value.trim();
+                const botToken = tgTokenInput.value.trim();
+                if (!chatId) return;
+                if (!botToken && !config.telegramSharedReady) {
+                    setTgHint('Enter a bot token from @BotFather.', true);
+                    return;
+                }
+
+                tgSaveBtn.disabled = true;
+                setTgHint('Verifying Telegram connection…', false);
+                try {
+                    const data = await apiFetch('/api/telegram/connect', {
+                        method: 'POST',
+                        body: JSON.stringify({ deviceId, chatId, ...(botToken ? { botToken } : {}) }),
+                    });
+                    telegramState = data.telegram || { connected: true, chatLabel: '' };
+                    tgTokenInput.value = '';
+                    tgChatInput.value = '';
+                    tgForm.hidden = true;
+                    setTgHint('Connected. Verification message sent to Telegram.', false);
+                    renderTelegramState();
+                } catch (err) {
+                    setTgHint(err.message, true);
+                } finally {
+                    tgSaveBtn.disabled = false;
+                }
+            }
+
+            async function sendTestTelegram() {
+                tgTestBtn.disabled = true;
+                setTgHint('Sending test alert…', false);
+                try {
+                    await apiFetch('/api/telegram/test', {
+                        method: 'POST',
+                        body: JSON.stringify({ deviceId }),
+                    });
+                    setTgHint('Test sent. Check your Telegram chat.', false);
+                } catch (err) {
+                    setTgHint(err.message, true);
+                } finally {
+                    tgTestBtn.disabled = false;
+                }
+            }
+
+            async function disconnectTelegram() {
+                tgDisconnectBtn.disabled = true;
+                setTgHint('', false);
+                try {
+                    await apiFetch(`/api/telegram/connect?deviceId=${encodeURIComponent(deviceId)}`, {
+                        method: 'DELETE',
+                    });
+                    telegramState = { connected: false, mode: null, chatLabel: '' };
+                    setTgHint('Telegram disconnected.', false);
+                    renderTelegramState();
+                } catch (err) {
+                    setTgHint(err.message, true);
+                } finally {
+                    tgDisconnectBtn.disabled = false;
+                }
+            }
+
             // Events
             trackForm.addEventListener('submit', (e) => {
                 e.preventDefault();
@@ -1104,6 +1318,20 @@
             markReadBtn.addEventListener('click', markAllRead);
             pushToggleBtn.addEventListener('click', togglePush);
             testPushBtn.addEventListener('click', sendTestPush);
+            tgOpenBtn.addEventListener('click', () => {
+                tgForm.hidden = !tgForm.hidden;
+                setTgHint('', false);
+                if (!tgForm.hidden) {
+                    (config.telegramSharedReady ? tgChatInput : tgTokenInput).focus();
+                }
+            });
+            tgCancelBtn.addEventListener('click', () => {
+                tgForm.hidden = true;
+                setTgHint('', false);
+            });
+            tgForm.addEventListener('submit', connectTelegram);
+            tgTestBtn.addEventListener('click', sendTestTelegram);
+            tgDisconnectBtn.addEventListener('click', disconnectTelegram);
 
             document.querySelectorAll('.sample-btn').forEach((btn) => {
                 btn.addEventListener('click', () => addRepo(btn.getAttribute('data-repo')));
@@ -1140,6 +1368,7 @@
                     const state = await apiFetch(`/api/state?${qs.toString()}`);
                     repos = state.repos || [];
                     pushCount = state.pushCount || 0;
+                    telegramState = state.telegram || { connected: false, mode: null, chatLabel: '' };
                     saveCache(repos);
                     renderRepos();
 
@@ -1161,6 +1390,7 @@
                 }
 
                 renderPushState();
+                renderTelegramState();
             }
 
             init();

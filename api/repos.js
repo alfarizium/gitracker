@@ -150,7 +150,7 @@ export async function DELETE(request) {
     doc.repos = doc.repos.filter((r) => r.repo.toLowerCase() !== repo.toLowerCase());
 
     if (doc.repos.length !== before) {
-      if (doc.repos.length === 0 && doc.subscriptions.length === 0) {
+      if (doc.repos.length === 0 && doc.subscriptions.length === 0 && !doc.telegram) {
         await deleteDevice(deviceId);
       } else {
         await writeDevice(deviceId, doc);

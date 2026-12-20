@@ -80,7 +80,7 @@ export async function DELETE(request) {
     doc.subscriptions = doc.subscriptions.filter((s) => s.endpoint !== endpoint);
 
     if (doc.subscriptions.length !== before) {
-      if (doc.repos.length === 0 && doc.subscriptions.length === 0) {
+      if (doc.repos.length === 0 && doc.subscriptions.length === 0 && !doc.telegram) {
         await deleteDevice(deviceId);
       } else {
         await writeDevice(deviceId, doc);

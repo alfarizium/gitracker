@@ -1,4 +1,4 @@
-import { isValidDeviceId } from '../lib/validate.js';
+import { isValidDeviceId, maskChatId } from '../lib/validate.js';
 import { isStorageConfigured, readDevice } from '../lib/store.js';
 import { json } from '../lib/http.js';
 
@@ -23,6 +23,7 @@ export async function GET(request) {
         repos: [],
         pushCount: 0,
         subscribed: false,
+        telegram: { connected: false },
         updatedAt: null,
       });
     }
@@ -31,11 +32,20 @@ export async function GET(request) {
       ? doc.subscriptions.some((s) => s.endpoint === endpoint)
       : false;
 
+    const telegram = doc.telegram && doc.telegram.chatId
+      ? {
+          connected: true,
+          mode: doc.telegram.mode || (doc.telegram.botToken ? 'custom' : 'shared'),
+          chatLabel: maskChatId(doc.telegram.chatId),
+        }
+      : { connected: false };
+
     return json({
       deviceId,
       repos: doc.repos,
       pushCount: doc.subscriptions.length,
       subscribed,
+      telegram,
       updatedAt: doc.updatedAt,
     });
   } catch (err) {
