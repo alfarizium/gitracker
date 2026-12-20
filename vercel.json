@@ -11,6 +11,14 @@
       "function": "api/check-releases"
     }
   },
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "gitracker-gamma.vercel.app" }],
+      "destination": "https://gtrk.vercel.app/:path*",
+      "permanent": true
+    }
+  ],
   "headers": [
     {
       "source": "/sw.js",

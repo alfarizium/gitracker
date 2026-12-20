@@ -1,5 +1,7 @@
 # Gitracker
 
+**Live:** [gtrk.vercel.app](https://gtrk.vercel.app)
+
 A lightweight, zero-login GitHub release tracker with always-on background Web Push notifications.
 
 Built with the same minimalist, fast, no-bloat aesthetic as [alfarizium.vercel.app](https://alfarizium.vercel.app/).
