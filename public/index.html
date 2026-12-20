@@ -4,15 +4,50 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gitracker</title>
-    <meta name="description" content="Zero-login GitHub release tracker with always-on background Web Push notifications.">
+    <title>Gitracker — GitHub Release Tracker by Riko (alfarizium)</title>
+    <meta name="description" content="Gitracker (gtrk) by Muhammad Thoriq Alfarizi (Riko / alfarizium) — free, zero-login GitHub release tracker with background Web Push and Telegram notifications.">
+    <meta name="author" content="Muhammad Thoriq Alfarizi">
+    <meta name="keywords" content="Gitracker, gtrk, GitHub release tracker, GitHub release notifications, Web Push, Telegram alerts, alfarizium, Riko, Muhammad Thoriq Alfarizi">
+    <meta name="robots" content="index, follow">
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
-    <meta property="og:title" content="Gitracker">
-    <meta property="og:description" content="Track GitHub releases effortlessly. No login required.">
+    <meta property="og:site_name" content="Gitracker">
+    <meta property="og:title" content="Gitracker — GitHub Release Tracker by Riko (alfarizium)">
+    <meta property="og:description" content="Track GitHub releases effortlessly. Free, zero-login, with background Web Push and Telegram alerts.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://gtrk.vercel.app/">
+    <meta property="og:image" content="https://gtrk.vercel.app/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Gitracker — GitHub Release Tracker by Riko (alfarizium)">
+    <meta name="twitter:description" content="Track GitHub releases effortlessly. Free, zero-login, with background Web Push and Telegram alerts.">
+    <meta name="twitter:image" content="https://gtrk.vercel.app/og-image.png">
     <link rel="canonical" href="https://gtrk.vercel.app/">
+    <script type="application/ld+json">
+        {
+          "@context": "https://schema.org",
+          "@type": "SoftwareApplication",
+          "name": "Gitracker",
+          "alternateName": "gtrk",
+          "description": "Free, zero-login GitHub release tracker with background Web Push and Telegram notifications.",
+          "applicationCategory": "DeveloperApplication",
+          "operatingSystem": "Web",
+          "url": "https://gtrk.vercel.app/",
+          "codeRepository": "https://github.com/alfarizium/gitracker",
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+          },
+          "author": {
+            "@type": "Person",
+            "name": "Muhammad Thoriq Alfarizi",
+            "alternateName": ["Riko", "alfarizium"],
+            "url": "https://alfarizium.vercel.app/"
+          }
+        }
+    </script>
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="apple-touch-icon" href="/icon-192.png">
     <link rel="icon" type="image/svg+xml"
@@ -592,7 +627,7 @@
 
     <header>
         <h1><a href="/" class="site-title">Gitracker</a></h1>
-        <p class="tagline">GitHub release tracker, simplified.</p>
+        <p class="tagline">GitHub release tracker, simplified. By <a href="https://alfarizium.vercel.app/" target="_blank" rel="noopener noreferrer">Muhammad Thoriq Alfarizi</a> (alfarizium).</p>
         <nav aria-label="Primary">
             <button type="button" id="check-btn" class="link-btn">Check now</button>
             <button type="button" id="sync-btn" class="link-btn">Sync link</button>
@@ -828,7 +863,7 @@
 
             function updateTabTitle() {
                 const unread = repos.filter((r) => r.unread).length;
-                document.title = unread > 0 ? `(${unread}) Gitracker` : 'Gitracker';
+                document.title = unread > 0 ? `(${unread}) Gitracker` : 'Gitracker — GitHub Release Tracker by Riko (alfarizium)';
                 markReadBtn.hidden = unread === 0;
             }
 
